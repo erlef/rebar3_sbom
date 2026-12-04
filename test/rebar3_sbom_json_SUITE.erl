@@ -19,6 +19,7 @@
 -export([manufacturer_empty_url_array_test/1]).
 -export([metadata_component_hashes_test/1]).
 -export([strict_version_test/1]).
+-export([git_vsn_is_resolved_test/1]).
 
 % metadata group test cases
 -export([timestamp_test/1]).
@@ -137,12 +138,14 @@
 
 -define(BASIC_APP_SBOM, "basic_app_sbom.json").
 -define(LOCAL_APP_SBOM, "local_app_sbom.json").
+-define(GIT_VSN_APP_SBOM, "git_vsn_app_sbom.json").
 %--- Common test functions -----------------------------------------------------
 
 all() ->
     [
         {group, basic_app},
-        {group, local_app}
+        {group, local_app},
+        {group, git_vsn_app}
     ].
 
 groups() ->
@@ -184,6 +187,7 @@ groups() ->
             version_increment_test,
             timestamp_increases_test
         ]},
+        {git_vsn_app, [], [git_vsn_is_resolved_test]},
         {local_app, [], [
             no_sbom_manufacturer_test,
             no_sbom_licenses_test,
@@ -246,6 +250,13 @@ init_per_group(local_app, Config) ->
     {ok, File} = file:read_file(SBoMPath),
     NewSBoMJSON = json:decode(File),
     [{sbom_json, NewSBoMJSON} | Config];
+init_per_group(git_vsn_app, Config) ->
+    State = rebar3_sbom_test_utils:init_rebar_state(Config, "git_vsn_app"),
+    SBoMPath = filename:join(?config(priv_dir, Config), ?GIT_VSN_APP_SBOM),
+    Cmd = ["sbom", "-F", "json", "-o", SBoMPath, "-V", "false", "-f"],
+    {ok, _FinalState} = rebar3:run(State, Cmd),
+    {ok, File} = file:read_file(SBoMPath),
+    [{sbom_json, json:decode(File)} | Config];
 init_per_group(_, Config) ->
     Config.
 
@@ -897,3 +908,9 @@ check_external_references_constraints(ExternalReferences) ->
         end,
         ExternalReferences
     ).
+
+git_vsn_is_resolved_test(Config) ->
+    #{<<"metadata">> := #{<<"component">> := #{<<"version">> := Version}}} =
+        ?config(sbom_json, Config),
+    ?assertNotEqual(<<"git">>, Version),
+    ?assertMatch({match, _}, re:run(Version, "^[0-9]")).
