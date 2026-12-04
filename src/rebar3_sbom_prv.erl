@@ -62,7 +62,7 @@ do(State) ->
     Force = proplists:get_value(force, Args),
     IsStrictVersion = proplists:get_value(strict_version, Args),
     [App0 | _] = rebar_state:project_apps(State),
-    App = rebar_app_info:source(App0, root_app),
+    App = resolved(rebar_app_info:source(App0, root_app), State),
     PluginDeps = rebar_state:all_plugin_deps(State),
     {value, Plugin} = lists:search(
         fun(Plugin) ->
@@ -79,7 +79,7 @@ do(State) ->
             proplists:get_value(include_otp, PluginOpts, false),
 
     FilePath = filepath(Output, Format),
-    DepsInfo = [dep_info(Dep) || Dep <- rebar_state:all_deps(State)],
+    DepsInfo = [dep_info(resolved(Dep, State)) || Dep <- rebar_state:all_deps(State)],
     OtpComponents =
         case IncludeOtp of
             true -> rebar3_sbom_otp:otp_components();
@@ -123,6 +123,24 @@ metadata(State) ->
         {manufacturer, Manufacturer},
         {licenses, Licenses}
     ].
+
+%% rebar3 resolves a computed vsn such as `{vsn, git}` only when it writes the
+%% .app file, so the app info still holds `git`. Resolve it the same way for
+%% the apps whose version is read from it.
+resolved(App, State) ->
+    case {rebar_app_info:source(App), rebar_app_info:original_vsn(App)} of
+        {Source, Vsn} when
+            (Source =:= root_app orelse Source =:= checkout) andalso
+                (Vsn =:= git orelse Vsn =:= "git" orelse is_tuple(Vsn))
+        ->
+            Resolved = rebar_utils:vcs_vsn(App, computed(Vsn), State),
+            rebar_app_info:original_vsn(App, Resolved);
+        _ ->
+            App
+    end.
+
+computed("git") -> git;
+computed(Vsn) -> Vsn.
 
 dep_info(Dep) ->
     HexMetadata = hex_metadata(Dep),

@@ -1,0 +1,10 @@
+{application, git_vsn_app, [
+    {description, "App with a version resolved from git, for testing rebar3_sbom"},
+    {vsn, git},
+    {registered, []},
+    {applications, [kernel, stdlib]},
+    {env, []},
+    {modules, []},
+    {licenses, ["Apache-2.0"]},
+    {links, []}
+]}.
