@@ -51,8 +51,10 @@ otp_runtime(Name, Version, RepositoryUrl) ->
     purl_with_qualifiers(
         ["otp", string:lowercase(to_list(Name))],
         to_list(Version),
-        [{"repository_url", to_list(RepositoryUrl)},
-         {"vcs_url", "git+" ++ to_list(RepositoryUrl) ++ ".git"}]
+        [
+            {"repository_url", to_list(RepositoryUrl)},
+            {"vcs_url", "git+" ++ to_list(RepositoryUrl) ++ ".git"}
+        ]
     ).
 
 purl(PathSegments, Version) ->
