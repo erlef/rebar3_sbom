@@ -32,7 +32,7 @@
     Name :: bitstring(),
     Version :: bitstring(),
     Url :: bitstring() | undefined,
-    CPE :: bitstring().
+    CPE :: bitstring() | undefined.
 cpe(Name, undefined, Url) ->
     cpe(Name, <<"*">>, Url);
 cpe(<<"hex_core">>, Version, _) ->
@@ -64,21 +64,25 @@ cpe(<<"elixir">>, Version, _) ->
         Version/bitstring, ?CPE_POSTFIX/binary>>;
 cpe(_Name, _Version, undefined) ->
     undefined;
-cpe(Name, Version, Url) ->
-    Organization = github_url(Url),
-    build_cpe(Organization, Name, Version).
+cpe(Name, Version, Url) when is_binary(Url) ->
+    case github_url(Url) of
+        undefined -> undefined;
+        Organization when is_binary(Organization) -> build_cpe(Organization, Name, Version)
+    end.
 
 %--- Private -------------------------------------------------------------------
 
 -spec github_url(Url) -> Organization when
     Url :: bitstring(),
-    Organization :: bitstring().
+    Organization :: bitstring() | undefined.
 github_url(<<"https://github.com/", Rest/bitstring>>) ->
-    [Organization | _] = string:split(Rest, "/"),
+    [Organization | _] = binary:split(Rest, <<"/">>),
     Organization;
 github_url(<<"git@github.com:", Rest/bitstring>>) ->
-    [Organization | _] = string:split(Rest, "/"),
-    Organization.
+    [Organization | _] = binary:split(Rest, <<"/">>),
+    Organization;
+github_url(_) ->
+    undefined.
 
 -spec build_cpe(Organization, Name, Version) -> CPE when
     Organization :: bitstring(),

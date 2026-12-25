@@ -20,6 +20,7 @@
 -export([elixir_cpe_test/1]).
 -export([default_behavior_test/1]).
 -export([no_url_test/1]).
+-export([non_github_url_test/1]).
 
 % Includes
 -include_lib("common_test/include/ct.hrl").
@@ -39,7 +40,8 @@ all() ->
         rebar3_cpe_test,
         elixir_cpe_test,
         default_behavior_test,
-        no_url_test
+        no_url_test,
+        non_github_url_test
     ].
 
 init_per_suite(Config) ->
@@ -122,4 +124,8 @@ default_behavior_test(_) ->
 
 no_url_test(_) ->
     CPE = rebar3_sbom_cpe:cpe(<<"non_hex_package">>, <<"1.0.0">>, undefined),
+    ?assertEqual(undefined, CPE).
+
+non_github_url_test(_) ->
+    CPE = rebar3_sbom_cpe:cpe(<<"some_app">>, <<"1.0.0">>, <<"https://gitlab.com/org/some_app">>),
     ?assertEqual(undefined, CPE).
