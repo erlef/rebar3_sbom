@@ -81,6 +81,7 @@ The following command line options are supported:
     -V, --strict_version modify the version number of the BoM only when the content changes
                   [default: true]
     -a  --author  the author of the SBoM
+    --include-otp include the Erlang/OTP runtime components [default: false]
 
 **Author Fallback:** If `--author` is not specified, the plugin will fall back
 to the `GITHUB_ACTOR` environment variable. If that variable isn't set, it will
@@ -93,6 +94,22 @@ profiles using 'as':
 ```bash
 $ rebar3 as default,test,docs sbom -o dev_bom.xml
 ```
+
+## OTP Runtime Components
+
+With `--include-otp`, or `{include_otp, true}` in the `rebar3_sbom` options,
+the SBoM also lists Erlang/OTP, ERTS and the OTP applications the project
+needs, so scanners can match OTP advisories:
+
+    pkg:otp/ssl@11.8.1?repository_url=https%3A%2F%2Fgithub.com%2Ferlang%2Fotp&vcs_url=git%2Bhttps%3A%2F%2Fgithub.com%2Ferlang%2Fotp.git
+
+The OTP applications are the ones listed in `applications`,
+`included_applications` and `optional_applications` of your apps and their
+dependencies, together with the OTP applications those depend on.
+
+The versions are read from the runtime rebar3 runs on. That is the runtime a
+release built by the same rebar3 bundles with `include_erts`. If the release
+runs on a different OTP installation, generate the SBoM with that one.
 
 ## Hash Generation
 

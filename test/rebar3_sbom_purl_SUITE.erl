@@ -15,6 +15,7 @@
 -export([git_unsupported_host_test/1]).
 -export([local_purl_test/1]).
 -export([local_otp_app_purl_test/1]).
+-export([otp_runtime_purl_test/1]).
 
 % Includes
 -include_lib("stdlib/include/assert.hrl").
@@ -30,7 +31,8 @@ all() ->
         git_bitbucket_variants_test,
         git_unsupported_host_test,
         local_otp_app_purl_test,
-        local_purl_test
+        local_purl_test,
+        otp_runtime_purl_test
     ].
 
 %--- Test cases ----------------------------------------------------------------
@@ -93,3 +95,17 @@ local_otp_app_purl_test(_) ->
 local_purl_test(_) ->
     Purl = rebar3_sbom_purl:local("Local-App", "0.9.0"),
     ?assertEqual(<<"pkg:generic/local-app@0.9.0">>, Purl).
+
+otp_runtime_purl_test(_) ->
+    GH = <<"https://github.com/erlang/otp">>,
+    Qualifiers =
+        "?repository_url=https%3A%2F%2Fgithub.com%2Ferlang%2Fotp"
+        "&vcs_url=git%2Bhttps%3A%2F%2Fgithub.com%2Ferlang%2Fotp.git",
+    ?assertEqual(
+        list_to_binary("pkg:otp/erlang%2Fotp@29.1.3" ++ Qualifiers),
+        rebar3_sbom_purl:otp_runtime(<<"erlang/otp">>, <<"29.1.3">>, GH)
+    ),
+    ?assertEqual(
+        list_to_binary("pkg:otp/ssl@11.4" ++ Qualifiers),
+        rebar3_sbom_purl:otp_runtime(<<"ssl">>, <<"11.4">>, GH)
+    ).
