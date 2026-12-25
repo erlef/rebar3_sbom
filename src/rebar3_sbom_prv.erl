@@ -124,14 +124,14 @@ metadata(State) ->
         {licenses, Licenses}
     ].
 
-%% rebar3 resolves a computed vsn such as `{vsn, git}` only when it writes the
-%% .app file, so the app info still holds `git`. Resolve it the same way for
-%% the apps whose version is read from it.
+%% rebar3 resolves a computed vsn such as `{vsn, git}` or `{vsn, semver}` only
+%% when it writes the .app file, so the app info still holds the atom. Resolve
+%% it the same way for the apps whose version is read from it.
 resolved(App, State) ->
     case {rebar_app_info:source(App), rebar_app_info:original_vsn(App)} of
         {Source, Vsn} when
             (Source =:= root_app orelse Source =:= checkout) andalso
-                (Vsn =:= git orelse Vsn =:= "git" orelse is_tuple(Vsn))
+                (is_atom(Vsn) orelse Vsn =:= "git" orelse Vsn =:= "semver" orelse is_tuple(Vsn))
         ->
             Resolved = rebar_utils:vcs_vsn(App, computed(Vsn), State),
             rebar_app_info:original_vsn(App, Resolved);
@@ -140,6 +140,7 @@ resolved(App, State) ->
     end.
 
 computed("git") -> git;
+computed("semver") -> semver;
 computed(Vsn) -> Vsn.
 
 dep_info(Dep) ->
