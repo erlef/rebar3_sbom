@@ -333,7 +333,10 @@ filepath(Path, _Format) ->
     Path.
 
 write_file(Filename, Contents, true) ->
-    file:write_file(Filename, Contents);
+    case unicode:characters_to_binary(Contents) of
+        Binary when is_binary(Binary) -> file:write_file(Filename, Binary);
+        _ -> {error, "SBoM contents are not valid unicode"}
+    end;
 write_file(Filename, Xml, false) ->
     case file:read_file_info(Filename) of
         {error, enoent} ->

@@ -19,6 +19,7 @@
 -export([manufacturer_empty_url_array_test/1]).
 -export([metadata_component_hashes_test/1]).
 -export([strict_version_test/1]).
+-export([unicode_test/1]).
 
 % metadata group test cases
 -export([timestamp_test/1]).
@@ -142,7 +143,8 @@
 all() ->
     [
         {group, basic_app},
-        {group, local_app}
+        {group, local_app},
+        unicode_test
     ].
 
 groups() ->
@@ -897,3 +899,17 @@ check_external_references_constraints(ExternalReferences) ->
         end,
         ExternalReferences
     ).
+
+unicode_test(Config) ->
+    State = rebar3_sbom_test_utils:init_rebar_state(Config, "unicode_app"),
+    PrivDir = ?config(priv_dir, Config),
+    Description = unicode:characters_to_binary("Приложение 日本語"),
+    JsonPath = filename:join(PrivDir, "unicode_app_sbom.json"),
+    {ok, _} = rebar3:run(State, ["sbom", "-F", "json", "-o", JsonPath, "-V", "false", "-f"]),
+    {ok, Json} = file:read_file(JsonPath),
+    #{<<"metadata">> := #{<<"component">> := Component}} = json:decode(Json),
+    ?assertMatch(#{<<"description">> := Description}, Component),
+    XmlPath = filename:join(PrivDir, "unicode_app_sbom.xml"),
+    {ok, _} = rebar3:run(State, ["sbom", "-F", "xml", "-o", XmlPath, "-V", "false", "-f"]),
+    {ok, Xml} = file:read_file(XmlPath),
+    ?assertNotEqual(nomatch, binary:match(Xml, Description)).
