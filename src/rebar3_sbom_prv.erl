@@ -45,7 +45,9 @@ init(State) ->
                 "overwite existing files without prompting for confirmation"},
             {strict_version, $V, "strict_version", {boolean, true},
                 "modify the version number of the BoM only when the content changes"},
-            {author, $a, "author", string, "the author of the SBoM"}
+            {author, $a, "author", string, "the author of the SBoM"},
+            {include_otp, undefined, "include-otp", {boolean, false},
+                "include OTP/ERTS runtime components in the SBoM"}
         ]},
         {short_desc, "Generates CycloneDX SBoM"},
         {desc, "Generates a Software Bill-of-Materials (SBoM) in CycloneDX format"}
@@ -76,8 +78,20 @@ do(State) ->
     PluginInfo = dep_info(Plugin),
     PluginDepsInfo = [dep_info(Dep) || Dep <- PluginDeps],
 
+    PluginOpts = rebar_state:get(State, rebar3_sbom, []),
+    IncludeOtp = include_otp(Args, PluginOpts),
+
     FilePath = filepath(Output, Format),
-    DepsInfo = [dep_info(Dep) || Dep <- rebar_state:all_deps(State)],
+    AllDeps = rebar_state:all_deps(State),
+    DepsInfo = [dep_info(Dep) || Dep <- AllDeps],
+    OtpComponents =
+        case IncludeOtp of
+            true ->
+                Apps = rebar_state:project_apps(State) ++ AllDeps,
+                rebar3_sbom_otp:otp_components(required_apps(Apps));
+            false ->
+                []
+        end,
     AppInfo = dep_info(App),
     AppInfo2 = [{sha256, hash(AppInfo, rebar_dir:base_dir(State))} | AppInfo],
     MetadataInfo = metadata(State),
@@ -87,7 +101,7 @@ do(State) ->
     SBoM = rebar3_sbom_cyclonedx:bom(
         {FilePath, Format},
         IsStrictVersion,
-        {AppInfo2, DepsInfo},
+        {AppInfo2, DepsInfo ++ OtpComponents},
         {PluginInfo, PluginDepsInfo},
         MetadataInfo
     ),
@@ -103,6 +117,25 @@ do(State) ->
         {error, Message} ->
             {error, {?MODULE, Message}}
     end.
+
+include_otp(Args, PluginOpts) ->
+    case {proplists:get_value(include_otp, Args), proplists:get_value(include_otp, PluginOpts)} of
+        {true, _} -> true;
+        {_, true} -> true;
+        _ -> false
+    end.
+
+%% The applications the project and its dependencies list in their `.app'
+%% files, which is what a release built from them would include.
+required_apps(Apps) ->
+    lists:usort(
+        lists:append([
+            rebar_app_info:applications(App) ++
+                rebar_app_info:included_applications(App) ++
+                rebar_app_info:optional_applications(App)
+         || App <- Apps
+        ])
+    ).
 
 -spec format_error(any()) -> iolist().
 format_error(Message) ->
