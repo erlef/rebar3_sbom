@@ -1,0 +1,10 @@
+{application, semver_vsn_app, [
+    {description, "App with a version resolved by semver, for testing rebar3_sbom"},
+    {vsn, semver},
+    {registered, []},
+    {applications, [kernel, stdlib]},
+    {env, []},
+    {modules, []},
+    {licenses, ["Apache-2.0"]},
+    {links, []}
+]}.
