@@ -1,0 +1,9 @@
+{application, unicode_app, [
+    {description, "Приложение 日本語"},
+    {vsn, "0.1.0"},
+    {applications, [kernel, stdlib]},
+    {env, []},
+    {modules, []},
+    {licenses, ["Apache-2.0"]},
+    {links, []}
+]}.
